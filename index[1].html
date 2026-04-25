@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Nexus Calc | Fluminense Edition</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none; /* Acelera o clique */
+        }
+
+        body {
+            min-height: 100vh;
+            /* Fundo principal com tema tricolor + efeito futurista */
+            background: radial-gradient(circle at 20% 30%, #8B0000, #1a0a0a, #000000);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Camada de grid futurista + efeito de escudo como textura/marca d'água SUTIL */
+        .grid-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 255, 255, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 255, 0.04) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+            will-change: transform;
+        }
+        
+        /* Camada do Escudo do Fluminense (grande e semi-transparente ao fundo, com glow) */
+        .flu-badge-bg {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 480px;
+            height: 480px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cdefs%3E%3ClinearGradient id='grdFlu' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%238B0000' stop-opacity='0.25'/%3E%3Cstop offset='100%25' stop-color='%23113b7a' stop-opacity='0.2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23grdFlu)' stroke='%23b8860b' stroke-width='1.5' d='M100 15 L185 55 L185 125 C185 165 150 190 100 200 C50 190 15 165 15 125 L15 55 L100 15Z' fill-opacity='0.35' stroke-opacity='0.6'/%3E%3Crect x='45' y='65' width='110' height='75' fill='%23113b7a' fill-opacity='0.3' stroke='%23b8860b' stroke-width='1'/%3E%3Ctext x='100' y='105' font-family='Georgia, serif' font-size='40' font-weight='bold' fill='%23b8860b' fill-opacity='0.75' text-anchor='middle' dominant-baseline='middle'%3EFFC%3C/text%3E%3Ctext x='100' y='135' font-family='Georgia, serif' font-size='14' fill='%23dddddd' fill-opacity='0.6' text-anchor='middle'%3E1902%3C/text%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: center;
+            background-size: contain;
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0.5;
+            filter: drop-shadow(0 0 12px rgba(184,134,11,0.5)) blur(1px);
+            transition: opacity 0.2s;
+        }
+
+        /* Container principal - com borda e brilho mantendo o tema futurista */
+        .app {
+            background: rgba(8, 10, 22, 0.8);
+            backdrop-filter: blur(18px);
+            border-radius: 48px;
+            padding: 20px;
+            width: 380px;
+            border: 1px solid rgba(0, 230, 255, 0.5);
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.6), 0 0 30px rgba(0, 180, 255, 0.4), 0 0 8px rgba(184,134,11,0.4);
+            z-index: 20;
+            position: relative;
+            transition: box-shadow 0.2s ease;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 20px;
+            padding: 0 8px;
+        }
+
+        .brand {
+            font-family: 'Orbitron', monospace;
+            font-weight: 700;
+            background: linear-gradient(135deg, #00e0ff, #ffaa33, #0066ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            font-size: 18px;
+            letter-spacing: 2px;
+            text-shadow: 0 0 5px rgba(0,255,255,0.2);
+        }
+
+        .clock {
+            font-family: 'Orbitron', monospace;
+            font-size: 18px;
+            font-weight: 600;
+            background: #0a0f1fcc;
+            padding: 4px 12px;
+            border-radius: 30px;
+            color: #0cf;
+            letter-spacing: 2px;
+            border: 1px solid rgba(0, 210, 255, 0.6);
+            backdrop-filter: blur(2px);
+        }
+
+        /* Display - mantido original */
+        .display {
+            width: 100%;
+            height: 88px;
+            background: #03050b;
+            color: #0ef;
+            font-size: 42px;
+            text-align: right;
+            padding: 16px 20px;
+            border-radius: 28px;
+            margin-bottom: 25px;
+            font-family: 'Orbitron', 'Courier New', monospace;
+            font-weight: 500;
+            letter-spacing: 3px;
+            border: 1px solid #0cf;
+            box-shadow: 0 0 15px rgba(0, 204, 255, 0.3), inset 0 0 10px rgba(0, 230, 255, 0.2);
+            overflow-x: auto;
+            white-space: nowrap;
+            line-height: 1.2;
+        }
+
+        /* Botões grid */
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        /* Botões */
+        button {
+            position: relative;
+            height: 62px;
+            border: none;
+            border-radius: 30px;
+            font-size: 24px;
+            font-weight: 700;
+            cursor: pointer;
+            background: linear-gradient(145deg, #0e1428, #060a18);
+            color: #b5ffff;
+            box-shadow: 0 4px 0 #001133;
+            font-family: 'Segoe UI', 'Orbitron', monospace;
+            letter-spacing: 1px;
+            transition: transform 0.05s linear, box-shadow 0.1s ease;
+            will-change: transform;
+        }
+
+        button:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #001133;
+        }
+
+        .num {
+            background: radial-gradient(circle at 30% 20%, #121d3a, #030818);
+            border-bottom: 2px solid #0cf;
+            font-size: 26px;
+        }
+
+        .op {
+            background: radial-gradient(circle at 70% 20%, #004e8f, #001b3b);
+            border-bottom: 2px solid #ffaa33;
+            color: #ffdd99;
+            font-size: 30px;
+        }
+
+        .equal {
+            background: linear-gradient(145deg, #0b5394, #04315e);
+            grid-column: span 2;
+            font-size: 32px;
+            color: white;
+            border-bottom: 3px solid #0efaee;
+            box-shadow: 0 0 15px #00a6ff;
+        }
+
+        .clear {
+            background: radial-gradient(circle at 30% 10%, #5a0022, #1a0010);
+            grid-column: span 2;
+            border-bottom: 2px solid #ff3366;
+            color: #ff90b0;
+            font-size: 20px;
+            letter-spacing: 3px;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 18px;
+            font-size: 10px;
+            font-family: 'Orbitron', monospace;
+            color: #ffb347;
+            opacity: 0.9;
+            text-shadow: 0 0 3px #8B0000;
+            background: rgba(0,0,0,0.3);
+            display: inline-block;
+            width: 100%;
+            border-radius: 20px;
+            padding: 4px 0;
+        }
+
+        @media (max-width: 450px) {
+            .app { width: 92%; padding: 16px; }
+            button { height: 56px; font-size: 20px; }
+            .display { font-size: 32px; height: 75px; }
+            .flu-badge-bg { width: 320px; height: 320px; opacity: 0.45; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Grid futurista -->
+<div class="grid-overlay"></div>
+
+<!-- ESCUDO DO FLUMINENSE como elemento de fundo principal - grande e estilizado -->
+<div class="flu-badge-bg"></div>
+
+<div class="app">
+    <div class="header">
+        <span class="brand">◢ NEXUS FLU ◣</span>
+        <div class="clock" id="liveClock">--:--:--</div>
+    </div>
+
+    <div class="display" id="displayValue">0</div>
+
+    <div class="buttons">
+        <button class="clear" id="clearBtn">⟳ CLEAR</button>
+        <button class="op" id="opDivide">÷</button>
+        <button class="op" id="opMultiply">×</button>
+
+        <button class="num" data-val="7">7</button>
+        <button class="num" data-val="8">8</button>
+        <button class="num" data-val="9">9</button>
+        <button class="op" id="opMinus">−</button>
+
+        <button class="num" data-val="4">4</button>
+        <button class="num" data-val="5">5</button>
+        <button class="num" data-val="6">6</button>
+        <button class="op" id="opPlus">+</button>
+
+        <button class="num" data-val="1">1</button>
+        <button class="num" data-val="2">2</button>
+        <button class="num" data-val="3">3</button>
+
+        <button class="num" data-val="0">0</button>
+        <button class="num" data-val=".">.</button>
+        <button class="equal" id="equalBtn">=</button>
+    </div>
+    <div class="footer">
+        ◢ TRICOLOR POWER • CYBER EDITION ◣
+    </div>
+</div>
+
+<script>
+    // Elementos DOM
+    const displayDiv = document.getElementById('displayValue');
+    let currentInput = "0";
+    let lastWasResult = false;
+    let errorTimeout = null;
+
+    // Atualizar display - OTIMIZADO
+    function updateDisplay() {
+        displayDiv.innerText = currentInput;
+        if (displayDiv.scrollWidth > displayDiv.clientWidth) {
+            displayDiv.scrollLeft = displayDiv.scrollWidth;
+        }
+    }
+
+    // Limpar tudo
+    function clearAll() {
+        if (errorTimeout) clearTimeout(errorTimeout);
+        currentInput = "0";
+        lastWasResult = false;
+        updateDisplay();
+    }
+
+    // Função principal corrigida e ajustada para manter a coerência
+    function appendValue(value) {
+        if (currentInput === "ERROR") {
+            clearAll();
+        }
+        
+        if (lastWasResult) {
+            if (value >= '0' && value <= '9') {
+                currentInput = value;
+                lastWasResult = false;
+                updateDisplay();
+                return;
+            } else if (value === '.') {
+                currentInput = "0.";
+                lastWasResult = false;
+                updateDisplay();
+                return;
+            }
+        }
+
+        const operators = ['+', '-', '*', '/', '÷', '×', '−'];
+        const lastChar = currentInput.slice(-1);
+        const isLastOp = operators.includes(lastChar);
+        const isNewOp = operators.includes(value);
+
+        // Prevenir zero inicial duplicado
+        if (currentInput === "0" && value === '0') {
+            return;
+        }
+        
+        if (currentInput === "0" && value !== '.' && !operators.includes(value)) {
+            currentInput = value;
+            updateDisplay();
+            return;
+        }
+
+        // Trocar operador se necessário
+        if (isLastOp && isNewOp) {
+            currentInput = currentInput.slice(0, -1) + value;
+            updateDisplay();
+            return;
+        }
+
+        // Prevenir múltiplos pontos
+        if (value === '.') {
+            const parts = currentInput.split(/[\+\-\*\/÷×−]/);
+            const lastPart = parts[parts.length - 1];
+            if (lastPart.includes('.')) {
+                return;
+            }
+        }
+
+        // Adicionar
+        currentInput += value;
+        updateDisplay();
+    }
+
+    // Backspace
+    function backspace() {
+        if (currentInput === "ERROR") {
+            clearAll();
+            return;
+        }
+        if (lastWasResult) {
+            clearAll();
+            return;
+        }
+        if (currentInput.length > 1) {
+            currentInput = currentInput.slice(0, -1);
+        } else {
+            currentInput = "0";
+        }
+        lastWasResult = false;
+        updateDisplay();
+    }
+
+    // Calcular resultado - rápido
+    function calculateResult() {
+        if (currentInput === "ERROR" || !currentInput) return;
+        
+        if (errorTimeout) clearTimeout(errorTimeout);
+
+        try {
+            let expr = currentInput;
+            // Substituir símbolos para avaliação
+            let calcExpr = expr.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
+            
+            // Validação simples
+            if (/[^0-9+\-*/.()\s]/.test(calcExpr)) {
+                throw new Error();
+            }
+            
+            const result = Function('"use strict";return (' + calcExpr + ')')();
+            
+            if (typeof result !== 'number' || isNaN(result) || !isFinite(result)) {
+                throw new Error();
+            }
+            
+            let formatted;
+            if (Math.abs(result) % 1 === 0) {
+                formatted = result.toString();
+            } else {
+                formatted = parseFloat(result.toFixed(8)).toString();
+                formatted = formatted.replace(/\.?0+$/, '');
+            }
+            
+            currentInput = formatted;
+            lastWasResult = true;
+            updateDisplay();
+            
+        } catch (error) {
+            currentInput = "ERROR";
+            lastWasResult = true;
+            updateDisplay();
+            
+            errorTimeout = setTimeout(() => {
+                if (currentInput === "ERROR") {
+                    clearAll();
+                }
+            }, 1500);
+        }
+    }
+
+    // Eventos dos botões
+    function setupButtons() {
+        // Números
+        document.querySelectorAll('.num').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                const val = btn.getAttribute('data-val') || btn.innerText;
+                appendValue(val);
+            });
+        });
+
+        // Operadores
+        const opDivide = document.getElementById('opDivide');
+        const opMultiply = document.getElementById('opMultiply');
+        const opMinus = document.getElementById('opMinus');
+        const opPlus = document.getElementById('opPlus');
+        
+        if(opDivide) opDivide.addEventListener('click', (e) => { e.preventDefault(); appendValue('÷'); });
+        if(opMultiply) opMultiply.addEventListener('click', (e) => { e.preventDefault(); appendValue('×'); });
+        if(opMinus) opMinus.addEventListener('click', (e) => { e.preventDefault(); appendValue('−'); });
+        if(opPlus) opPlus.addEventListener('click', (e) => { e.preventDefault(); appendValue('+'); });
+        
+        const equalBtn = document.getElementById('equalBtn');
+        if(equalBtn) equalBtn.addEventListener('click', (e) => { e.preventDefault(); calculateResult(); });
+        
+        const clearBtn = document.getElementById('clearBtn');
+        if(clearBtn) clearBtn.addEventListener('click', (e) => { e.preventDefault(); clearAll(); });
+    }
+
+    // Teclado
+    function handleKeyboard(event) {
+        const key = event.key;
+        
+        if ('0123456789.+-*/=EnterEscapeBackspaceDelete'.includes(key) || 
+            key === 'Enter' || key === 'Escape' || key === 'Backspace' || key === 'Delete') {
+            event.preventDefault();
+        }
+        
+        if (key >= '0' && key <= '9') {
+            appendValue(key);
+        }
+        else if (key === '.') {
+            appendValue('.');
+        }
+        else if (key === '+') {
+            appendValue('+');
+        }
+        else if (key === '-') {
+            appendValue('−');
+        }
+        else if (key === '*') {
+            appendValue('×');
+        }
+        else if (key === '/') {
+            appendValue('÷');
+        }
+        else if (key === 'Enter' || key === '=') {
+            calculateResult();
+        }
+        else if (key === 'Escape' || key === 'Delete') {
+            clearAll();
+        }
+        else if (key === 'Backspace') {
+            backspace();
+        }
+    }
+    
+    // Relógio digital
+    function updateClock() {
+        const now = new Date();
+        const clockElement = document.getElementById('liveClock');
+        if (clockElement) {
+            clockElement.innerText = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+        }
+    }
+    
+    // Inicialização
+    function init() {
+        setupButtons();
+        document.addEventListener('keydown', handleKeyboard);
+        updateClock();
+        setInterval(updateClock, 1000);
+        clearAll();
+    }
+    
+    init();
+</script>
+</body>
+</html>
